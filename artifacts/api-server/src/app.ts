@@ -32,7 +32,9 @@ app.use(
 );
 
 const configuredOrigins = new Set(
-  (process.env.REPLIT_DOMAINS ?? "")
+  [process.env.URL, process.env.DEPLOY_PRIME_URL, process.env.REPLIT_DOMAINS]
+    .filter(Boolean)
+    .join(",")
     .split(",")
     .map((domain) => domain.trim())
     .filter(Boolean)
@@ -45,20 +47,21 @@ const configuredOrigins = new Set(
 );
 
 app.use(
-  cors({
-    credentials: true,
-    origin: (origin, callback) => {
-      if (
-        !origin ||
-        configuredOrigins.has(origin) ||
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
-      ) {
-        callback(null, true);
-        return;
-      }
-      callback(new Error("Origin is not allowed"));
-    },
-  }),
+  (req, res, next) => {
+    const origin = req.get("origin");
+    const host = req.get("host");
+    const allowed = !origin ||
+      origin === `${req.protocol}://${host}` ||
+      origin === `https://${host}` ||
+      configuredOrigins.has(origin) ||
+      (process.env.NODE_ENV === "development" && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+    if (!allowed) {
+      res.status(403).json({ error: "Origin is not allowed" });
+      return;
+    }
+    next();
+  },
+  cors({ credentials: true, origin: true }),
 );
 app.use(express.json({ limit: "256kb" }));
 app.use(express.urlencoded({ extended: false, limit: "32kb" }));

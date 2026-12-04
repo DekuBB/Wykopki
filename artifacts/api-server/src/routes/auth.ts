@@ -45,7 +45,7 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
 }
 
 router.post("/auth/login", (req: Request, res: Response): void => {
-  const { password } = req.body as { password?: string };
+  const password: unknown = req.body?.password;
   const jwtSecret = getRequiredSecret("SESSION_SECRET");
   const adminPassword = getRequiredSecret("ADMIN_PASSWORD");
 
@@ -54,7 +54,7 @@ router.post("/auth/login", (req: Request, res: Response): void => {
     return;
   }
 
-  if (!password || !secretsMatch(adminPassword, password)) {
+  if (typeof password !== "string" || !secretsMatch(adminPassword, password)) {
     logger.warn({ ip: req.ip }, "Failed admin login attempt");
     res.status(401).json({ error: "Nieprawidlowe haslo" });
     return;
@@ -63,7 +63,7 @@ router.post("/auth/login", (req: Request, res: Response): void => {
   const token = jwt.sign({ role: "admin" }, jwtSecret, { expiresIn: "7d" });
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: req.secure || process.env.NODE_ENV === "production",
     sameSite: "strict",
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });

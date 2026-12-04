@@ -1,5 +1,5 @@
-// In-memory session storage for bot conversation state
-// Each user's state is keyed by their Telegram ID
+import { botSessionsTable, db } from "@workspace/db";
+import { eq } from "drizzle-orm";
 
 export interface BotSession {
   state:
@@ -22,19 +22,17 @@ export interface BotSession {
   lastMessageId?: number;
 }
 
-const sessions = new Map<string, BotSession>();
-
-export function getSession(telegramId: string): BotSession {
-  if (!sessions.has(telegramId)) {
-    sessions.set(telegramId, { state: "home" });
-  }
-  return sessions.get(telegramId)!;
+export async function getSession(telegramId: string): Promise<BotSession> {
+  const [session] = await db.select().from(botSessionsTable)
+    .where(eq(botSessionsTable.telegramId, telegramId));
+  return (session?.state as BotSession | undefined) ?? { state: "home" };
 }
 
-export function setSession(telegramId: string, session: BotSession): void {
-  sessions.set(telegramId, session);
+export async function setSession(telegramId: string, session: BotSession): Promise<void> {
+  await db.insert(botSessionsTable).values({ telegramId, state: session })
+    .onConflictDoUpdate({ target: botSessionsTable.telegramId, set: { state: session } });
 }
 
-export function resetSession(telegramId: string): void {
-  sessions.set(telegramId, { state: "home" });
+export async function resetSession(telegramId: string): Promise<void> {
+  await db.delete(botSessionsTable).where(eq(botSessionsTable.telegramId, telegramId));
 }

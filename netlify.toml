@@ -1,0 +1,28 @@
+[build]
+  command = "pnpm --filter @workspace/admin-panel... run build"
+  publish = "artifacts/admin-panel/dist/public"
+
+[[redirects]]
+  from = "/users"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/assortment"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/orders"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/tools"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/settings"
+  to = "/index.html"
+  status = 200

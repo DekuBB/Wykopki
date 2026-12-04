@@ -4,6 +4,26 @@ import test from "node:test";
 const baseUrl = process.env.TEST_BASE_URL ?? "http://localhost:80";
 const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
 
+test("same-origin admin login creates a session accepted by the API", async () => {
+  const password = process.env.ADMIN_PASSWORD;
+  assert.ok(password, "ADMIN_PASSWORD must be configured for this test");
+  const url = new URL(baseUrl);
+  const login = await fetch(new URL("/api/auth/login", url), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: url.origin },
+    body: JSON.stringify({ password }),
+  });
+  assert.equal(login.status, 200);
+  const session = login.headers.get("set-cookie");
+  assert.ok(session?.startsWith("admin_session="), "Admin session cookie is set");
+
+  const response = await fetch(new URL("/api/auth/me", url), {
+    headers: { Cookie: session!.split(";", 1)[0] },
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, role: "admin" });
+});
+
 function webhookHeaders(secret?: string): Record<string, string> {
   return {
     "Content-Type": "application/json",

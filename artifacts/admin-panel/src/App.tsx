@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -18,12 +18,11 @@ const queryClient = new QueryClient();
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<"loading" | "ok" | "unauth">("loading");
-  const [, navigate] = useLocation();
 
   const checkAuth = async () => {
     try {
       const res = await fetch("/api/auth/me");
-      if (res.ok) {
+      if (res.ok && (await res.json()).role === "admin") {
         setStatus("ok");
       } else {
         setStatus("unauth");
@@ -46,7 +45,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   if (status === "unauth") {
-    return <Login onLogin={() => setStatus("ok")} />;
+    return <Login onLogin={checkAuth} />;
   }
 
   return <>{children}</>;

@@ -26,9 +26,7 @@ async function getOrCreateSettings() {
   if (rows.length > 0) return rows[0];
   const [created] = await db
     .insert(settingsTable)
-    .values({
-      botToken: process.env.TELEGRAM_BOT_TOKEN ?? null,
-    })
+    .values({})
     .returning();
   return created;
 }
@@ -65,7 +63,7 @@ router.put("/settings", async (req, res): Promise<void> => {
 // Dedicated endpoint: read webhookUrl from DB and apply it to Telegram
 router.post("/settings/apply-webhook", async (req, res): Promise<void> => {
   const settings = await getOrCreateSettings();
-  const token = settings.botToken ?? (await getBotToken());
+  const token = (await getBotToken()) ?? settings.botToken;
   const webhookSecret = getRequiredSecret("TELEGRAM_WEBHOOK_SECRET");
 
   if (!token) {
