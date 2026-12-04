@@ -147,16 +147,16 @@ export async function handleUpdate(update: Record<string, unknown>) {
       const parts = text.split(" ");
       const refCode = parts[1] ?? undefined;
       const user = await getOrCreateUser(telegramId, username, firstName, refCode);
-      resetSession(telegramId);
+      await resetSession(telegramId);
       const msgId = await sendOrEditHome(token, chatId, user);
       if (msgId) {
-        setSession(telegramId, { state: "home", lastMessageId: msgId });
+        await setSession(telegramId, { state: "home", lastMessageId: msgId });
       }
       return;
     }
 
     // Handle text input states
-    const session = getSession(telegramId);
+    const session = await getSession(telegramId);
     const user = await getOrCreateUser(telegramId, username, firstName);
 
     if (session.state === "exchange:waiting") {
@@ -183,7 +183,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
         return;
       }
 
-      resetSession(telegramId);
+      await resetSession(telegramId);
       await sendMessage(token, {
         chat_id: chatId,
         text: `Wymieniono <b>${amount}</b> bonusow na <b>${pln.toFixed(2)} PLN</b>.\nNowe saldo zostalo zaktualizowane.`,
@@ -197,10 +197,10 @@ export async function handleUpdate(update: Record<string, unknown>) {
       const pln = await redeemCouponForUser(telegramId, code);
       if (pln === null) {
         await sendMessage(token, { chat_id: chatId, text: "Kupon jest nieprawidlowy lub wyczerpany." });
-        resetSession(telegramId);
+        await resetSession(telegramId);
         return;
       }
-      resetSession(telegramId);
+      await resetSession(telegramId);
       await sendMessage(token, {
         chat_id: chatId,
         text: `Kupon aktywowany! Dodano <b>${pln.toFixed(2)} PLN</b> do Twojego salda.`,
@@ -235,13 +235,13 @@ export async function handleUpdate(update: Record<string, unknown>) {
       cb.from.first_name
     );
 
-    const session = getSession(telegramId);
+    const session = await getSession(telegramId);
 
     // Navigation: home
     if (data === "nav:home") {
-      resetSession(telegramId);
+      await resetSession(telegramId);
       await sendOrEditHome(token, chatId, user, messageId);
-      setSession(telegramId, { state: "home", lastMessageId: messageId });
+      await setSession(telegramId, { state: "home", lastMessageId: messageId });
       return;
     }
 
@@ -249,13 +249,13 @@ export async function handleUpdate(update: Record<string, unknown>) {
     if (data === "nav:back") {
       if (session.state === "buy:product") {
         // Go back to city selection
-        setSession(telegramId, { state: "home", lastMessageId: messageId });
+        await setSession(telegramId, { state: "home", lastMessageId: messageId });
         await handleBuyStart(token, chatId, messageId);
         return;
       }
       if (session.state === "buy:district") {
         // Go back to product selection
-        setSession(telegramId, {
+        await setSession(telegramId, {
           state: "buy:city",
           selectedCityId: session.selectedCityId,
           selectedCityName: session.selectedCityName,
@@ -272,7 +272,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
       }
       if (session.state === "buy:payment") {
         // Go back to district selection
-        setSession(telegramId, {
+        await setSession(telegramId, {
           state: "buy:product",
           selectedCityId: session.selectedCityId,
           selectedCityName: session.selectedCityName,
@@ -294,7 +294,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
         return;
       }
       // Default: home
-      resetSession(telegramId);
+      await resetSession(telegramId);
       await sendOrEditHome(token, chatId, user, messageId);
       return;
     }
@@ -406,7 +406,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
       const settings = await getSettings();
       const rate = settings?.bonusExchangeRate ?? 10;
       const currentBonuses = Math.floor(parseFloat(user.bonuses));
-      setSession(telegramId, { state: "exchange:waiting", lastMessageId: messageId });
+      await setSession(telegramId, { state: "exchange:waiting", lastMessageId: messageId });
       await editMessageText(token, {
         chat_id: chatId,
         message_id: messageId!,
@@ -424,7 +424,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
     }
 
     if (data === "account:coupon") {
-      setSession(telegramId, { state: "coupon:waiting", lastMessageId: messageId });
+      await setSession(telegramId, { state: "coupon:waiting", lastMessageId: messageId });
       await editMessageText(token, {
         chat_id: chatId,
         message_id: messageId!,
@@ -569,7 +569,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
 
     // Buy flow
     if (data === "menu:buy") {
-      setSession(telegramId, { state: "buy:city", lastMessageId: messageId });
+      await setSession(telegramId, { state: "buy:city", lastMessageId: messageId });
       await handleBuyStart(token, chatId, messageId);
       return;
     }
@@ -582,7 +582,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
         .where(eq(citiesTable.id, cityId));
       const city = cities[0];
       if (!city) return;
-      setSession(telegramId, {
+      await setSession(telegramId, {
         state: "buy:product",
         selectedCityId: city.id,
         selectedCityName: city.name,
@@ -600,7 +600,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
         .where(eq(productsTable.id, productId));
       const product = products[0];
       if (!product) return;
-      setSession(telegramId, {
+      await setSession(telegramId, {
         state: "buy:district",
         selectedCityId: session.selectedCityId,
         selectedCityName: session.selectedCityName,
@@ -630,7 +630,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
         .where(eq(districtsTable.id, districtId));
       const district = districts[0];
       if (!district) return;
-      setSession(telegramId, {
+      await setSession(telegramId, {
         state: "buy:payment",
         selectedCityId: session.selectedCityId,
         selectedCityName: session.selectedCityName,
@@ -700,7 +700,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
           parse_mode: "HTML",
           reply_markup: makeInlineKeyboard(navButtons()),
         });
-        resetSession(telegramId);
+        await resetSession(telegramId);
         return;
       }
 
@@ -791,7 +791,7 @@ export async function handleUpdate(update: Record<string, unknown>) {
         }).catch((e) => logger.warn({ e }, "Failed to notify admin"));
       }
 
-      resetSession(telegramId);
+      await resetSession(telegramId);
       return;
     }
   }

@@ -1,4 +1,5 @@
 import { logger } from "./logger";
+import { getRequiredSecret } from "./security";
 
 interface TelegramMessage {
   chat_id: string | number;
@@ -20,7 +21,7 @@ export type InlineButton =
   | { text: string; url: string };
 
 export async function getBotToken(): Promise<string | null> {
-  return process.env.TELEGRAM_BOT_TOKEN ?? null;
+  return getRequiredSecret("TELEGRAM_BOT_TOKEN");
 }
 
 export async function telegramApi(
@@ -40,9 +41,9 @@ export async function telegramApi(
       logger.warn({ method, error: data.description }, "Telegram API error");
     }
     return data;
-  } catch (err) {
-    logger.error({ method, err }, "Telegram API request failed");
-    throw err;
+  } catch {
+    logger.error({ method }, "Telegram API request failed");
+    throw new Error("Telegram API request failed");
   }
 }
 
