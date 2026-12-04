@@ -20,7 +20,7 @@ export type InlineButton =
   | { text: string; url: string };
 
 export async function getBotToken(): Promise<string | null> {
-  return process.env.TELEGRAM_BOT_TOKEN ?? null;
+  return process.env.TELEGRAM_BOT_TOKEN?.trim() || null;
 }
 
 export async function telegramApi(
@@ -34,15 +34,15 @@ export async function telegramApi(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(8_000),
     });
     const data = (await res.json()) as { ok: boolean; description?: string; result?: unknown };
     if (!data.ok) {
       logger.warn({ method, error: data.description }, "Telegram API error");
     }
     return data;
-  } catch (err) {
-    logger.error({ method, err }, "Telegram API request failed");
-    throw err;
+  } catch {
+    throw new Error(`Telegram API request failed: ${method}`);
   }
 }
 
@@ -103,6 +103,7 @@ export async function setWebhook(
   return telegramApi(token, "setWebhook", {
     url: webhookUrl,
     secret_token: secretToken,
+    allowed_updates: ["message", "callback_query"],
   });
 }
 

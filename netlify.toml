@@ -1,0 +1,3 @@
+[build]
+  command = "pnpm --filter @workspace/admin-panel... run build"
+  publish = "artifacts/admin-panel/dist/public"
