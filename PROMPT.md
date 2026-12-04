@@ -365,6 +365,12 @@ PUBLIC_OBJECT_SEARCH_PATHS      # Ścieżki do publicznych plików GCS
 
 ---
 
+## Wdrożenie panelu administracyjnego (Netlify)
+
+Netlify buduje statyczny panel poleceniem `pnpm --filter @workspace/admin-panel... run build` i publikuje katalog `artifacts/admin-panel/dist/public`. Kompilacja nie wymaga `PORT`, a `BASE_PATH` domyślnie wynosi `/`. Ustawienie `PORT` wpływa tylko na serwery deweloperski i podglądu Vite.
+
+---
+
 ## Rozszerzenia do implementacji (roadmap)
 
 - [ ] System rabatów progowych (np. 5% po 5 zakupach)
