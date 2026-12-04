@@ -91,8 +91,12 @@ async function sendOrEditHome(
   user: { telegramId: string; firstName: string | null; balance: string; discountPercent: string; bonuses: string; purchaseCount: number },
   messageId?: number
 ): Promise<number | undefined> {
+  const displayName = (user.firstName ?? user.telegramId)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
   const text =
-    `<b>Witam ${user.firstName ?? user.telegramId}</b>\n\n` +
+    `<b>Witam ${displayName}</b>\n\n` +
     `<b>ID:</b> ${user.telegramId}\n` +
     `<b>Twoj Balans:</b> ${parseFloat(user.balance).toFixed(2)} PLN\n` +
     `<b>Rabat:</b> ${parseFloat(user.discountPercent).toFixed(1)}%\n` +
@@ -124,8 +128,7 @@ async function sendOrEditHome(
 export async function handleUpdate(update: Record<string, unknown>) {
   const token = await getBotToken();
   if (!token) {
-    logger.warn("No bot token configured");
-    return;
+    throw new Error("Telegram bot token is not configured");
   }
 
   // Handle /start command
@@ -143,15 +146,13 @@ export async function handleUpdate(update: Record<string, unknown>) {
     const firstName = message.from?.first_name;
     const text = message.text ?? "";
 
-    if (text.startsWith("/start")) {
-      const parts = text.split(" ");
-      const refCode = parts[1] ?? undefined;
+    const [command, refCode] = text.trim().split(/\s+/);
+    if (/^\/start(?:@\w+)?$/i.test(command)) {
       const user = await getOrCreateUser(telegramId, username, firstName, refCode);
       resetSession(telegramId);
       const msgId = await sendOrEditHome(token, chatId, user);
-      if (msgId) {
-        setSession(telegramId, { state: "home", lastMessageId: msgId });
-      }
+      if (!msgId) throw new Error("Telegram did not send the start menu");
+      setSession(telegramId, { state: "home", lastMessageId: msgId });
       return;
     }
 

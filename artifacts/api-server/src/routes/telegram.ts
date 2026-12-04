@@ -48,6 +48,8 @@ router.post("/telegram/webhook", async (req, res): Promise<void> => {
   } catch (err) {
     seenUpdates.delete(updateId);
     logger.error({ err }, "Error handling Telegram update");
+    res.status(503).json({ error: "Telegram update could not be processed" });
+    return;
   }
   res.json({ ok: true });
 });
